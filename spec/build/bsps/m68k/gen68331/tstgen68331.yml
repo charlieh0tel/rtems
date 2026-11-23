@@ -8,11 +8,39 @@ actions:
     - dl05
     - dl10
     - fileio
+    - fsdosfsformat01
     - fsdosfsname01
+    - fsdosfssync01
     - iostream
     - linpack
+    - mdosfsfserror
+    - mdosfsfspatheval
+    - mdosfsfsrdwr
+    - mdosfsfsrename
+    - mdosfsfsrenameexisting
+    - mdosfsfsrenamelongname
+    - mdosfsfsrenamemaxlinks
+    - mdosfsfsrmdirparent
+    - mdosfsfsscandir01
+    - mdosfsfsstatvfs
+    - mdosfsfstime
     - record02
     - utf8proc01
+- set-test-state:
+    reason: |
+      The m68k port has no exception handler that reports a CPU
+      exception as RTEMS_FATAL_SOURCE_EXCEPTION.
+    state: expected-fail
+    tests:
+    - spfatal26
+- set-test-state:
+    reason: |
+      The m68k libgcc's soft-float __truncdfsf2 (fpgnulib.c) does not
+      handle overflow or infinity, so strtof of a too-large number
+      returns a finite value.
+    state: expected-fail
+    tests:
+    - stringto01
 build-type: option
 copyrights:
 - Copyright (C) 2020 embedded brains GmbH & Co. KG
@@ -21,5 +49,7 @@ description: ''
 enabled-by: true
 links:
 - role: build-dependency
-  uid: ../../tstnoiconv
+  uid: ../../tstsmallmem
+- role: build-dependency
+  uid: ../../tstnorfs
 type: build
