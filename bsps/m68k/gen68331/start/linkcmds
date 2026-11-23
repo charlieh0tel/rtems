@@ -164,6 +164,11 @@ SECTIONS
     . = ALIGN (16);
     _rodata_start = . ;
     *(.rodata*)
+    /*
+     * A linker set begins at the alignment of its most aligned item,
+     * as it would in an output section of its own.
+     */
+    . = ALIGN (16);
     KEEP (*(SORT(.rtemsroset.*)))
     *(.gnu.linkonce.r*)
   } > rom
@@ -192,6 +197,7 @@ SECTIONS
   {
 	PROVIDE (_copy_start = .);
     *(.data*)
+        . = ALIGN (16);
         KEEP (*(SORT(.rtemsrwset.*)))
 	*(.gnu.linkonce.d*)
         *(.gcc_exc)
