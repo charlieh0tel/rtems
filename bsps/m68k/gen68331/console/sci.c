@@ -1403,18 +1403,16 @@ static void inline SciDisableReceiver( void )
 
 void SciWriteCharWait(uint8_t   c)
 {
-    /* poll the fifo, waiting for room for another character */
+    /*
+     * Poll the fifo, waiting for room for another character.  Busy:
+     * printk comes here from any context, before the system is up,
+     * in interrupts and in fatal errors, and its output must not
+     * let other tasks run.
+     */
 
     while ( ( *SCSR & SCI_XMTR_AVAILABLE ) != SCI_XMTR_AVAILABLE )
     {
-        /* Either we are writing to the fifo faster than
-         * the uart can clock bytes out onto the cable,
-         * or we are in flow control (actually no, we
-         * are ignoring flow control from the other end).
-         * In the first case, higher baud rates will help.
-         */
-      /* relinquish processor while waiting */
-      rtems_task_wake_after(RTEMS_YIELD_PROCESSOR);
+        /* wait */
     }
 
     *SCDR = c;                                  /* send the charcter */
