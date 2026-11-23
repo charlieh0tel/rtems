@@ -125,7 +125,7 @@
 #define SCI_ENABLE_INT_TX_DONE  0x0040          /* 0000-0000-0100-0000 */
 #define SCI_ENABLE_INT_TX       0x0080          /* 0000-0000-1000-0000 */
 
-#define SCI_DISABLE_INT_ALL     0xFF00          /* 1111-1111-0000-0000 ??? */
+#define SCI_DISABLE_INT_ALL     0xFF0F          /* 1111-1111-0000-1111 */
 
 #define SCI_DISABLE_INT_RX      0xFFDF          /* 1111-1111-1101-1111 */
 #define SCI_CLEAR_RX_INT        0xFFBF          /* 1111-1111-1011-1111 */
