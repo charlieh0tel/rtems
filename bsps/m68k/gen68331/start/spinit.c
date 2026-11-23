@@ -97,19 +97,6 @@ void Spurious_Initialize(void)
 
   for ( vector = 0x0 ; vector <= 0xFF ; vector++ )
     {
-      switch (vector)
-	{
-	case 4:
-	case 9:
-	case 31:
-	case 47:
-	case 66:
-	  /* These vectors used by CPU32bug - don't overwrite them. */
-	  break;
-
-	default:
-	  (void) set_vector( Spurious_Isr, vector, 1 );
-	  break;
-	}
+      (void) set_vector( Spurious_Isr, vector, 1 );
     }
 }

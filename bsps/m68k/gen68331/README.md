@@ -1,17 +1,18 @@
-mrm322
-======
+gen68331
+========
 ```
-CPU: MC68332 @16 or 25MHz
-RAM: 32k or 512k
-ROM: 512k flash
+CPU: MC68331 (CPU32, SIM, QSM, GPT)
+RAM: 512k on CS0 at 0x00000
+ROM: 512k on CSBOOT at 0x80000, vector table at offset 0
 ```
-   The Mini RoboMind is a small board based on the 68332 microcontroller
-designed and build by Mark Castelluccio.  For details, see:
+   A generic MC68331 board, started from the mrm332 BSP.  It needs no
+monitor: the start code takes the reset vectors from the ROM, programs
+the SIM's chip selects, the watchdog and the clock synthesizer, and
+sets up the SCI as the console (9600 8N1).  It uses the SIM (PIT,
+chip selects) and the QSM's SCI; it does not touch the GPT.
 
-        http://www.robominds.com
-
-   This BSP was ported from the efi332 BSP by Matt Cross (profesor@gweep.net),
-the efi332 BSP was written by John S Gwynne.
+   The mrm332 BSP was ported from the efi332 BSP by Matt Cross
+(profesor@gweep.net), the efi332 BSP was written by John S Gwynne.
 
 
 TODO

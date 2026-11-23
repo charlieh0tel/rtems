@@ -20,29 +20,34 @@
 
 BEGIN_CODE
 
-  /* Put the header necessary for the modified CPU32bug to automatically
-     start up rtems: */
-#if 1
-.long 0xbeefbeef ;
-#endif
-.long 0 ;
-.long start ;
+  /*
+   * The exception vector table, at ROM offset 0 (CPU32RM 6.2.2, Table
+   * 6-1).  Out of reset the CPU reads the initial SSP and PC from the
+   * ROM's copy at 0; the PC points into the copy at GEN68331_ROM_BASE,
+   * which stays mapped once CSBOOT moves there.  Every other vector
+   * stops the CPU until start_c installs RTEMS's handlers.
+   */
+	.section .vectors, "a"
+vector_table:
+	.long	_ISR_Stack_area_end		/* 0: reset initial SSP */
+	.long	start				/* 1: reset initial PC */
+	.rept	254
+	.long	early_exception
+	.endr
 
+	.text
 .global start
 	start:
 
 	oriw   #0x0700,sr 			/* Mask off interupts */
 
-	// Set VBR to CPU32Bug vector table address
-	movel	#0x0,d0				/* Use the initial vectors until we get going */
-	movecl	d0,vbr
+	/*
+	 * System Protection Control Register: the software watchdog,
+	 * enabled out of reset, off; the halt and bus monitors on.  It
+	 * takes one write after reset (MC68331UM D.3.12).
+	 */
+	moveb	#(HME+BME), SYPCR
 
-	/* Set stack pointer */
-	movel	#_ISR_Stack_area_end,d0
-	movel	d0,sp
-	movel	d0,a6
-
-  /* include in ram_init.S */
   /*
    * Initalize the SIM module.
    * The stack pointer is not usable until the RAM chip select lines
@@ -65,7 +70,32 @@ BEGIN_CODE
 	oriw	#SAM(SIM_IARB,0,IARB),d0
 	movew	d0, a0@
 
+	/*
+	 * Chip selects (MC68331UM 4.8, D.3.23-D.3.26).  CSBOOT first, so
+	 * the RAM on CS0 at 0 never overlaps it: the ROM, read only, both
+	 * bytes, fast termination, supervisor and user space.  Then the
+	 * RAM, read/write, on a 16-bit port.
+	 */
+	movew	#GEN68331_CSBAR(GEN68331_ROM_BASE, GEN68331_ROM_BLKSZ), CSBARBT
+	movew	#(BothBytes+ReadOnly+SyncAS+FastTerm+UserSupSpace), CSORBT
+	movew	#GEN68331_CSBAR(GEN68331_RAM_BASE, GEN68331_RAM_BLKSZ), CSBAR0
+	movew	#(BothBytes+ReadWrite+SyncAS+FastTerm+UserSupSpace), CSOR0
+	oriw	#GEN68331_CSPAR0_CS0_16BIT, CSPAR0
+
+	/* The ROM vector table until start_c moves it to RAM */
+	lea	vector_table, a0
+	movecl	a0,vbr
+
+	/* Set stack pointer */
+	movel	#_ISR_Stack_area_end,d0
+	movel	d0,sp
+	movel	d0,a6
+
 	jsr	start_c /* Jump to the C startup code */
 
-END_CODE
+/* An exception before start_c installed RTEMS's handlers */
+early_exception:
+	stop	#0x2700
+	bras	early_exception
 
+END_CODE

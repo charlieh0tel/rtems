@@ -24,6 +24,25 @@
 #define EFI_INT1 25		/* CTS interrupt */
 #define ISRL_SCI 6
 
+/*
+ * The memory map the start code sets up with the SIM's chip selects,
+ * as linkcmds links for (MC68331UM 4.8, D.3.23-D.3.26): a 512 Kbyte
+ * ROM on CSBOOT at 0x80000 and a 512 Kbyte 16-bit RAM on CS0 at 0.
+ * Out of reset CSBOOT decodes 1 Mbyte from 0 (MC68331UM Table 4-24),
+ * so the ROM shows at both 0 and 0x80000: the reset vectors are read
+ * from the copy at 0, and the code runs from 0x80000.
+ */
+#define GEN68331_ROM_BASE 0x80000
+#define GEN68331_ROM_BLKSZ BS_512K
+#define GEN68331_RAM_BASE 0x0
+#define GEN68331_RAM_BLKSZ BS_512K
+/* CSBARx: ADDR[23:11] in bits 15:3 (MC68331UM D.3.25); + for the
+   assembler, whose comment character is |. */
+#define GEN68331_CSBAR(base, blksz) (((base) >> 8) + (blksz))
+/* CSPAR0 bits 3:2, the CS0 field: 11 a 16-bit port (MC68331UM D.3.23,
+   Table D-10). */
+#define GEN68331_CSPAR0_CS0_16BIT (0x3 << 2)
+
 /* System Clock definitions */
 #define XTAL 32768.0		/* crystal frequency in Hz */
 

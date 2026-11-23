@@ -294,6 +294,28 @@ static const rtems_termios_callbacks SciPolledCallbacks =
  */
 
 /****************************************************************************
+ * Func:     SciInitializeHardware
+ * Desc:     sets up the uart for printk before the console is opened:
+ *           the console's baud rate, 8N1, transmitter and receiver on,
+ *           interrupts off
+ * Inputs:   none
+ * Outputs:  none
+ * Errors:   none
+ * Scope:    public
+ ****************************************************************************/
+
+void SciInitializeHardware(void)
+{
+    *SCCR1 = 0;                                 /* 8N1, all off */
+
+    SciSetBaud(9600);                           /* as SciInterruptOpen */
+
+    SciEnableTransmitter();
+    SciEnableReceiver();
+}
+
+
+/****************************************************************************
  * Func:     SCI_output_char
  * Desc:     used by rtems printk function to send a char to the uart
  * Inputs:   the character to transmit

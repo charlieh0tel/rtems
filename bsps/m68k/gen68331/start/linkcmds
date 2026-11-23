@@ -38,15 +38,21 @@ __DYNAMIC  =  0;
 /*
  * Declare some sizes.
  */
-RomBase = DEFINED(RomBase) ? RomBase : 0x90000;
-RamBase = DEFINED(RamBase) ? RamBase : 0x03000;
-RamSize = DEFINED(RamSize) ? RamSize : 0x7d000;
+/*
+ * The map the start code sets up (mrm332.h): the ROM on CSBOOT at
+ * 0x80000, its vector table at offset 0; the RAM on CS0 at 0.  The
+ * RAM's first 4 Kbytes are left unused, so that no object sits at or
+ * near a null pointer.
+ */
+RomBase = DEFINED(RomBase) ? RomBase : 0x80000;
+RamBase = DEFINED(RamBase) ? RamBase : 0x01000;
+RamSize = DEFINED(RamSize) ? RamSize : 0x7f000;
 RamEnd = RamBase + RamSize;
 
 MEMORY
 {
-  rom     : ORIGIN = 0x90000, LENGTH = 0x70000
-  ram     : ORIGIN = 0x03000, LENGTH = 0x7d000
+  rom     : ORIGIN = 0x80000, LENGTH = 0x80000
+  ram     : ORIGIN = 0x01000, LENGTH = 0x7f000
 }
 
 _copy_data_from_rom = 1;
@@ -60,6 +66,7 @@ SECTIONS
 {
   .text :
   {
+    KEEP (*(.vectors))
     . = .;
     text_start = .;
     _text_start = .;

@@ -120,6 +120,9 @@ rtems_isr_entry set_vector(
 
 void Spurious_Initialize(void);
 
+/* Sets up the SCI as the console's first open does, for printk. */
+void SciInitializeHardware(void);
+
 void _UART_flush(void);
 
 void outbyte(char);

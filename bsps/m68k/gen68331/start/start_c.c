@@ -46,11 +46,6 @@ void start_c(void) {
 	*SYNCR = (unsigned short int) (SAM(MRM_W, 15, VCO) | SAM(MRM_X, 14,
 			PRESCALE) | SAM(MRM_Y, 8, COUNTER) | OPTIONAL_EDIV);
 
-	/* System Protection Control Register */
-	/*    !!! can only write to once after reset !!! */
-	/*    see section 3.8.4 of the SIM Reference Manual */
-	*SYPCR = (unsigned char) (HME | BME);
-
 	/* Periodic Interrupr Control Register */
 	/*    see section 3.8.2 of the SIM Reference Manual */
 	*PICR = (unsigned short int) (SAM(0, 8, PIRQL) | SAM(MRM_PIV, 0, PIV));
@@ -107,21 +102,23 @@ void start_c(void) {
 	}
 
 	/*
-	 * Initialize vector table.
+	 * Initialize vector table: a copy of start.S's table in ROM, until
+	 * Spurious_Initialize and the drivers install their handlers.
 	 */
 	{
-		rtems_isr_entry *monitors_vector_table;
+		rtems_isr_entry *rom_vector_table;
+		int vector;
 
-		m68k_get_vbr(monitors_vector_table);
+		m68k_get_vbr(rom_vector_table);
 
-		M68Kvec[4] = monitors_vector_table[4]; /* breakpoints vector */
-		M68Kvec[9] = monitors_vector_table[9]; /* trace vector */
-		M68Kvec[31] = monitors_vector_table[31]; /* level 7 interrupt */
-		M68Kvec[47] = monitors_vector_table[47]; /* system call vector */
-		M68Kvec[66] = monitors_vector_table[66]; /* user defined */
+		for (vector = 0; vector < 256; vector++)
+			M68Kvec[vector] = rom_vector_table[vector];
 
 		m68k_set_vbr(&M68Kvec);
 	}
+
+	/* The SCI, for printk before the console opens. */
+	SciInitializeHardware();
 
 
   /*
