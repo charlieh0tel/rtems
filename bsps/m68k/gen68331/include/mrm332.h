@@ -4,6 +4,8 @@
 #ifndef _MRM332_H_
 #define _MRM332_H_
 
+#include <bspopts.h>
+
 /* SIM_MM (SIM Module Mapping) determines the location of the control
    register block. When MM=0, register addresses range fom 0x7ff000 to
    0x7FFFFF. When MM=1, register addresses range from 0xfff000 to
@@ -43,34 +45,27 @@
    Table D-10). */
 #define GEN68331_CSPAR0_CS0_16BIT (0x3 << 2)
 
-/* System Clock definitions */
-#define XTAL 32768.0		/* crystal frequency in Hz */
-
-/* Specify the CPU frequency. Do not specify a faster clock than your */
-/* CPU is rated for! */
-#if 0
-/* Default MRM clock rate (8.388688 MHz) set by CPU32: */
-#define MRM_W 0			/* system clock parameters */
-#define MRM_X 0
-#define MRM_Y 0x3f
+/*
+ * System clock (MC68331UM 4.3.2): fsys = fref * 4 (Y + 1) 2^(2W + X),
+ * fref GEN68331_REFERENCE_CLOCK_HZ.  With X set, fsys is half the VCO
+ * frequency, whose maximum is twice the maximum fsys (MC68331UM Table
+ * A-4), so fsys = fref * 8 (Y + 1) 4^W: W is 0 if Y fits, else 1.
+ */
+#define GEN68331_SYNCR_STEP (8 * GEN68331_REFERENCE_CLOCK_HZ)
+#if GEN68331_SYSTEM_CLOCK_HZ % GEN68331_SYNCR_STEP == 0 && \
+    GEN68331_SYSTEM_CLOCK_HZ / GEN68331_SYNCR_STEP <= 64
+#define MRM_W 0
+#define MRM_Y (GEN68331_SYSTEM_CLOCK_HZ / GEN68331_SYNCR_STEP - 1)
+#elif GEN68331_SYSTEM_CLOCK_HZ % (4 * GEN68331_SYNCR_STEP) == 0 && \
+    GEN68331_SYSTEM_CLOCK_HZ / (4 * GEN68331_SYNCR_STEP) <= 64
+#define MRM_W 1
+#define MRM_Y (GEN68331_SYSTEM_CLOCK_HZ / (4 * GEN68331_SYNCR_STEP) - 1)
+#else
+#error "GEN68331_SYSTEM_CLOCK_HZ is not 8 (Y + 1) 4^W times the reference"
 #endif
-
-#if 0
-/* 16.77722 MHz: */
-#define MRM_W 1			/* system clock parameters */
 #define MRM_X 1
-#define MRM_Y 0x0f
-#endif
 
-#if 1
-/* 25.16582 MHz: */
-#define MRM_W 1			/* system clock parameters */
-#define MRM_X 1
-#define MRM_Y 0x17
-#define SET_EDIV
-#endif
-
-#define SYS_CLOCK (XTAL*4.0*(MRM_Y+1)*(1 << (2*MRM_W+MRM_X)))
+#define SYS_CLOCK ((double) GEN68331_SYSTEM_CLOCK_HZ)
 #define SCI_BAUD 19200		/* RS232 Baud Rate */
 
 #endif /* _MRM_H_ */

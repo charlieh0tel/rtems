@@ -1,0 +1,21 @@
+SPDX-License-Identifier: CC-BY-SA-4.0 OR BSD-2-Clause
+actions:
+- get-integer: null
+- define: null
+build-type: option
+copyrights:
+- Copyright (C) 2026 Christopher Hoover
+default:
+- enabled-by: true
+  value: 16777216
+description: |
+  The system clock frequency in Hz the start code programs the clock
+  synthesizer for, with SYNCR X set: the reference frequency times
+  8 (Y + 1) 4^W, Y from 0 to 63, W 0 or 1 (MC68331UM 4.3.2).  The
+  default, 16.78 MHz, is the MC68331's rated maximum (MC68331UM
+  Appendix A, Table A-4).
+enabled-by: true
+format: '{}'
+links: []
+name: GEN68331_SYSTEM_CLOCK_HZ
+type: build

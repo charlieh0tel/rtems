@@ -29,22 +29,16 @@ void start_c(void);
 
 void start_c(void) {
 
-#ifdef SET_EDIV
-#define OPTIONAL_EDIV EDIV
-#else
-#define OPTIONAL_EDIV 0
-#endif
-
 	/* Synthesizer Control Register */
 	/*    see section(s) 4.8 */
 	/* end include in ram_init.S */
 	*SYNCR = (unsigned short int) (SAM(MRM_W, 15, VCO) | SAM(0x0, 14, PRESCALE)
-			| SAM(MRM_Y, 8, COUNTER) | OPTIONAL_EDIV);
+			| SAM(MRM_Y, 8, COUNTER));
 	while (!(*SYNCR & SLOCK))
 		; /* protect from clock overshoot */
 	/* include in ram_init.S */
 	*SYNCR = (unsigned short int) (SAM(MRM_W, 15, VCO) | SAM(MRM_X, 14,
-			PRESCALE) | SAM(MRM_Y, 8, COUNTER) | OPTIONAL_EDIV);
+			PRESCALE) | SAM(MRM_Y, 8, COUNTER));
 
 	/* Periodic Interrupr Control Register */
 	/*    see section 3.8.2 of the SIM Reference Manual */
@@ -54,8 +48,8 @@ void start_c(void) {
 
 	/* Periodic Interrupt Timer Register */
 	/*    see section 3.8.3 of the SIM Reference Manual */
-	*PITR = (unsigned short int) (SAM(0x09, 0, PITM));
-	/*    1.098mS interrupt, assuming 32.768 KHz input clock */
+	*PITR = (unsigned short int) (SAM(0, 0, PITM));
+	/*    off until the clock driver sets it (MC68331UM 4.2.11) */
 
 	/* Port C Data */
 	/*    load values before enabled */

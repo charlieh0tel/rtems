@@ -11,6 +11,15 @@ the SIM's chip selects, the watchdog and the clock synthesizer, and
 sets up the SCI as the console (9600 8N1).  It uses the SIM (PIT,
 chip selects) and the QSM's SCI; it does not touch the GPT.
 
+   The system clock is GEN68331_SYSTEM_CLOCK_HZ (16.78 MHz, the
+MC68331's rating, by default) from a GEN68331_REFERENCE_CLOCK_HZ
+reference (32.768 kHz).  The SIM's periodic interrupt timer gives one
+interrupt a tick, each period the whole number of PIT clocks that ends
+the tick at the first PIT clock at or after its true end (81 or 82 of
+8192 Hz for 10 ms), so ticks are exact on average and never early; the
+GPT's free-running TCNT is the timecounter, so time runs at its true
+rate, with resolution between ticks.
+
    On shutdown bsp_reset halts the CPU in the double bus fault
 condition, with the SIM's halt monitor left off, so the CPU stops
 until the next reset (an emulator's run ends there) rather than

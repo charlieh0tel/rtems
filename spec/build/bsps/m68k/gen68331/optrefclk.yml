@@ -1,0 +1,19 @@
+SPDX-License-Identifier: CC-BY-SA-4.0 OR BSD-2-Clause
+actions:
+- get-integer: null
+- define: null
+build-type: option
+copyrights:
+- Copyright (C) 2026 Christopher Hoover
+default:
+- enabled-by: true
+  value: 32768
+description: |
+  The clock synthesizer's reference frequency in Hz, the crystal on
+  EXTAL (MC68331UM 4.3).  The periodic interrupt timer counts it,
+  divided by four.
+enabled-by: true
+format: '{}'
+links: []
+name: GEN68331_REFERENCE_CLOCK_HZ
+type: build
