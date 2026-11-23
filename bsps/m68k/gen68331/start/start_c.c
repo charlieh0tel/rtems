@@ -125,6 +125,5 @@ void start_c(void) {
    * Execute main with arguments argc and agrv.
    */
   boot_card((void*)0);
-  reboot();
 
 }

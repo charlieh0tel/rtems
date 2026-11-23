@@ -43,10 +43,11 @@ vector_table:
 
 	/*
 	 * System Protection Control Register: the software watchdog,
-	 * enabled out of reset, off; the halt and bus monitors on.  It
-	 * takes one write after reset (MC68331UM D.3.12).
+	 * enabled out of reset, off; the bus monitor on; the halt monitor
+	 * off, so that bsp_reset's halt stops the CPU instead of resetting
+	 * the chip.  It takes one write after reset (MC68331UM D.3.12).
 	 */
-	moveb	#(HME+BME), SYPCR
+	moveb	#BME, SYPCR
 
   /*
    * Initalize the SIM module.

@@ -11,6 +11,11 @@ the SIM's chip selects, the watchdog and the clock synthesizer, and
 sets up the SCI as the console (9600 8N1).  It uses the SIM (PIT,
 chip selects) and the QSM's SCI; it does not touch the GPT.
 
+   On shutdown bsp_reset halts the CPU in the double bus fault
+condition, with the SIM's halt monitor left off, so the CPU stops
+until the next reset (an emulator's run ends there) rather than
+spinning or restarting.
+
    The mrm332 BSP was ported from the efi332 BSP by Matt Cross
 (profesor@gweep.net), the efi332 BSP was written by John S Gwynne.
 

@@ -73,18 +73,4 @@
 #define SYS_CLOCK (XTAL*4.0*(MRM_Y+1)*(1 << (2*MRM_W+MRM_X)))
 #define SCI_BAUD 19200		/* RS232 Baud Rate */
 
-/* macros/functions */
-
-#ifndef ASM
-
-/*
- *  This prototype really should have the noreturn attribute but
- *  that causes a warning. Not sure how to fix that.
- */
-/*   static void reboot(void) __attribute__ ((noreturn)); */
-static void reboot(void);
-__inline__ static void reboot() {__asm__ ("trap #15; .word 0x0063");}
-
-#endif /* ASM */
-
 #endif /* _MRM_H_ */
