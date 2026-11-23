@@ -91,8 +91,11 @@ void start_c(void) {
 	{
 		register char *src = _etext;
 		register char *dst = _copy_start;
+		uintptr_t copy_data_from_rom = (uintptr_t) _copy_data_from_rom;
 
-		if (_copy_data_from_rom) {
+		/* The compiler assumes an object's address is not zero. */
+		RTEMS_OBFUSCATE_VARIABLE(copy_data_from_rom);
+		if (copy_data_from_rom != 0) {
 			/* ROM has data at end of text; copy it. */
 			while (dst < _edata)
 				*dst++ = *src++;

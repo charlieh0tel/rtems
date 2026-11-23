@@ -72,7 +72,11 @@ extern char _copy_start[];
 extern char _edata[];
 extern char _clear_start[];
 extern char end[];
-extern bool _copy_data_from_rom;
+/*
+ * A linker symbol whose value (its address), not the byte it points to,
+ * says whether .data is copied from ROM: 1 in linkcmds.
+ */
+extern char _copy_data_from_rom[];
 
 /* constants */
 
