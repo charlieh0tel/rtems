@@ -83,6 +83,7 @@
 #include <rtems/bspIo.h>
 #include <stdio.h>
 #include <rtems/libio.h>
+#include <rtems/termiostypes.h>
 #include <libchip/serial.h>
 #include <libchip/sersupp.h>
 #include "sci.h"
@@ -294,6 +295,25 @@ static const rtems_termios_callbacks SciPolledCallbacks =
  */
 
 /****************************************************************************
+ * Func:     SciSetTermiosSpeed
+ * Desc:     makes termios's initial speed the console's, which termios
+ *           opens at 9600, so a tcsetattr of what tcgetattr gave keeps it
+ * Inputs:   the tty
+ * Outputs:  none
+ * Errors:   none
+ * Scope:    private
+ ****************************************************************************/
+
+static void SciSetTermiosSpeed(struct rtems_termios_tty *tty)
+{
+    speed_t speed = rtems_termios_number_to_baud(GEN68331_CONSOLE_BAUD);
+
+    tty->termios.c_ispeed = speed;
+    tty->termios.c_ospeed = speed;
+}
+
+
+/****************************************************************************
  * Func:     SciInitializeHardware
  * Desc:     sets up the uart for printk before the console is opened:
  *           the console's baud rate, 8N1, transmitter and receiver on,
@@ -308,7 +328,7 @@ void SciInitializeHardware(void)
 {
     *SCCR1 = 0;                                 /* 8N1, all off */
 
-    SciSetBaud(9600);                           /* as SciInterruptOpen */
+    SciSetBaud(GEN68331_CONSOLE_BAUD);          /* as SciInterruptOpen */
 
     SciEnableTransmitter();
     SciEnableReceiver();
@@ -564,6 +584,8 @@ int   SciInterruptOpen(
 
     SciTermioTty = args->iop->data1;            /* save address of struct */
 
+    SciSetTermiosSpeed(SciTermioTty);           /* termios's speed, ours */
+
     SciDisableAllInterrupts();                  /* turn off sci interrupts */
 
     /* THIS IS ACTUALLY A BAD THING - SETTING LINE PARAMETERS HERE */
@@ -573,7 +595,7 @@ int   SciInterruptOpen(
 /*  SciSetBaud( 57600);                         set the baud rate */
 /*  SciSetBaud( 38400);                         set the baud rate */
 /*  SciSetBaud( 19200);                         set the baud rate */
-    SciSetBaud(  9600);                      /* set the baud rate */
+    SciSetBaud(GEN68331_CONSOLE_BAUD);       /* set the baud rate */
 
     SciSetParity(SCI_PARITY_NONE);              /* set parity to none */
 
@@ -702,7 +724,7 @@ int   SciSetAttributes(
 
     if (!baud_requested)
     {
-        baud_requested = B9600;                /* default to 9600 baud */
+        baud_requested = rtems_termios_number_to_baud(GEN68331_CONSOLE_BAUD);
        /* baud_requested = B19200;                default to 19200 baud */
     }
 
@@ -796,6 +818,8 @@ int   SciPolledOpen(
 
     SciTermioTty = args->iop->data1;            /* Store tty pointer */
 
+    SciSetTermiosSpeed(SciTermioTty);           /* termios's speed, ours */
+
     SciDisableAllInterrupts();                  /* don't generate interrupts */
 
     /* THIS IS ACTUALLY A BAD THING - SETTING LINE PARAMETERS HERE */
@@ -805,7 +829,7 @@ int   SciPolledOpen(
 /*  SciSetBaud( 57600);                            set the baud rate */
 /*  SciSetBaud( 38400);                            set the baud rate */
 /*  SciSetBaud( 19200);                          * set the baud rate */
-    SciSetBaud(  9600);                         /* set the baud rate */
+    SciSetBaud(GEN68331_CONSOLE_BAUD);          /* set the baud rate */
 
     SciSetParity(SCI_PARITY_NONE);              /* set no parity */
 

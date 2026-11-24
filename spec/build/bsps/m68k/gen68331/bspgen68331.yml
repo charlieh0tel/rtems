@@ -30,6 +30,8 @@ links:
 - role: build-dependency
   uid: tstgen68331
 - role: build-dependency
+  uid: optconbaud
+- role: build-dependency
   uid: optrefclk
 - role: build-dependency
   uid: optsysclk

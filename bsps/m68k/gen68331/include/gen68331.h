@@ -66,6 +66,13 @@
 #define MRM_X 1
 
 #define SYS_CLOCK ((double) GEN68331_SYSTEM_CLOCK_HZ)
-#define SCI_BAUD 19200		/* RS232 Baud Rate */
+/*
+ * The SCI's baud rate divisor, SCBR in SCCR0[12:0]: fsys / (32 baud),
+ * 1 to 8191 (MC68331UM D.4.4).
+ */
+#if GEN68331_SYSTEM_CLOCK_HZ / (32 * GEN68331_CONSOLE_BAUD) < 1 || \
+    GEN68331_SYSTEM_CLOCK_HZ / (32 * GEN68331_CONSOLE_BAUD) > 8191
+#error "GEN68331_CONSOLE_BAUD is out of the SCI's range at this clock"
+#endif
 
 #endif /* LIBBSP_M68K_GEN68331_GEN68331_H */
