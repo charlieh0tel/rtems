@@ -8,9 +8,9 @@ ROM: 512k on CSBOOT at 0x80000, vector table at offset 0
    A generic MC68331 board, started from the mrm332 BSP.  It needs no
 monitor: the start code takes the reset vectors from the ROM, programs
 the SIM's chip selects, the watchdog and the clock synthesizer, and
-sets up the SCI as the console (8N1 at GEN68331_CONSOLE_BAUD, 9600 by
-default).  It uses the SIM (PIT,
-chip selects) and the QSM's SCI; it does not touch the GPT.
+sets up the SCI as the console: 8N1 at GEN68331_CONSOLE_BAUD (9600 by
+default), interrupt-driven, or polled with GEN68331_CONSOLE_POLLED.  It
+uses the SIM (PIT, chip selects), the QSM's SCI and the GPT's TCNT.
 
    The system clock is GEN68331_SYSTEM_CLOCK_HZ (16.78 MHz, the
 MC68331's rating, by default) from a GEN68331_REFERENCE_CLOCK_HZ

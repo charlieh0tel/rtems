@@ -32,6 +32,8 @@ links:
 - role: build-dependency
   uid: optconbaud
 - role: build-dependency
+  uid: optconpolled
+- role: build-dependency
   uid: optrefclk
 - role: build-dependency
   uid: optsysclk

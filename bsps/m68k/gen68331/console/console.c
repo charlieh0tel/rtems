@@ -56,7 +56,11 @@ rtems_device_driver console_open(
 
     /* SCI internal uart */
 
+#ifdef GEN68331_CONSOLE_POLLED
+    status = rtems_termios_open( major, minor, arg, SciGetTermiosHandlers( TRUE ) );
+#else
     status = rtems_termios_open( major, minor, arg, SciGetTermiosHandlers( FALSE ) );
+#endif
 
     return status;
 }
