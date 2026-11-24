@@ -510,6 +510,15 @@ rtems_termios_open_tty(
     tty->termios.c_ispeed = B9600;
     tty->termios.c_ospeed = B9600;
 
+    /*
+     * Canonical input waits for a line, as rtems_termios_ioctl() sets it
+     * for ICANON; zero-filled, an interrupt-driven read would find no
+     * character and return 0, end of file, until the first tcsetattr().
+     */
+    tty->rawInBufSemaphoreWait = true;
+    tty->rawInBufSemaphoreTimeout = 0;
+    tty->rawInBufSemaphoreFirstTimeout = 0;
+
     tty->termios.c_cc[VINTR] = '\003';
     tty->termios.c_cc[VQUIT] = '\034';
     tty->termios.c_cc[VERASE] = '\177';
