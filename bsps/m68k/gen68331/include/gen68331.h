@@ -1,8 +1,8 @@
-/*  mrm332.h
+/*  gen68331.h
  */
 
-#ifndef _MRM332_H_
-#define _MRM332_H_
+#ifndef LIBBSP_M68K_GEN68331_GEN68331_H
+#define LIBBSP_M68K_GEN68331_GEN68331_H
 
 #include <bspopts.h>
 
@@ -68,4 +68,4 @@
 #define SYS_CLOCK ((double) GEN68331_SYSTEM_CLOCK_HZ)
 #define SCI_BAUD 19200		/* RS232 Baud Rate */
 
-#endif /* _MRM_H_ */
+#endif /* LIBBSP_M68K_GEN68331_GEN68331_H */

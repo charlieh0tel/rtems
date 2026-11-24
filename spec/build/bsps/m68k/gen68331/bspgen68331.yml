@@ -13,7 +13,7 @@ install:
 - destination: ${BSP_INCLUDEDIR}
   source:
   - bsps/m68k/gen68331/include/bsp.h
-  - bsps/m68k/gen68331/include/mrm332.h
+  - bsps/m68k/gen68331/include/gen68331.h
 - destination: ${BSP_INCLUDEDIR}/bsp
   source:
   - bsps/m68k/gen68331/include/bsp/irq.h

@@ -57,7 +57,7 @@
 
 #include <rtems.h>
 #include <rtems/bspIo.h>
-#include <mrm332.h>
+#include <gen68331.h>
 
 #ifdef __cplusplus
 extern "C" {

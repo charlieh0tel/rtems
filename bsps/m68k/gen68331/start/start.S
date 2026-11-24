@@ -14,7 +14,7 @@
  *
  */
 
-#include "mrm332.h"
+#include "gen68331.h"
 #include <rtems/asm.h>
 #include <rtems/m68k/sim.h>
 

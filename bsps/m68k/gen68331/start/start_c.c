@@ -16,7 +16,7 @@
 
 #include <bsp.h>
 #include <bsp/bootcard.h>
-#include <mrm332.h>
+#include <gen68331.h>
 #include <rtems/m68k/sim.h>
 #define __START_C__
 

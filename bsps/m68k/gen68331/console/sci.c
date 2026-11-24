@@ -104,7 +104,7 @@
 
 /* system clock definitions, i dont have documentation on this... */
 
-#if 0 /* Not needed, this is provided in mrm332.h */
+#if 0 /* Not needed, this is provided in gen68331.h */
 #define XTAL            32768.0    /* crystal frequency in Hz */
 #define NUMB_W          0          /* system clock parameters */
 #define NUMB_X          1
@@ -1229,7 +1229,7 @@ static void SciSetBaud(uint32_t   rate)
 
     /* calculate the register value as a float and convert to an int */
     /* set baud rate - you must define the system clock constant */
-    /* see mrm332.h for an example */
+    /* see gen68331.h */
 
     value = ( (uint16_t) ( SYS_CLOCK / rate / 32.0 + 0.5 ) & 0x1fff );
 

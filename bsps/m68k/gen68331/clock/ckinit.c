@@ -36,7 +36,7 @@
  */
 
 #include <bsp.h>
-#include <mrm332.h>
+#include <gen68331.h>
 #include <rtems/clockdrv.h>
 #include <rtems/timecounter.h>
 #include <rtems/m68k/sim.h>
