@@ -64,14 +64,18 @@ static uint16_t sci_divisor(uint32_t baud)
   return ((GEN68331_SYSTEM_CLOCK_HZ + 16 * baud) / (32 * baud)) & SCBR;
 }
 
-/* Sets the baud rate and the frame, with the interrupts off meanwhile. */
+/*
+ * Sets the baud rate and the frame.  Holds off the SCI's interrupt, which
+ * changes SCCR1 too.
+ */
 static void sci_set_line(uint16_t divisor, uint16_t frame)
 {
-  uint16_t sccr1 = *SCCR1;
+  rtems_interrupt_lock_context lock_context;
 
-  *SCCR1 = sccr1 & ~SCI_INTERRUPTS;
+  rtems_termios_device_lock_acquire(&sci_context, &lock_context);
   *SCCR0 = divisor;
-  *SCCR1 = (sccr1 & ~SCI_FRAME) | frame;
+  *SCCR1 = (*SCCR1 & ~SCI_FRAME) | frame;
+  rtems_termios_device_lock_release(&sci_context, &lock_context);
 }
 
 /* Sets up the SCI for printk before the console is opened. */
@@ -203,7 +207,7 @@ static rtems_isr sci_interrupt(rtems_vector_number vector)
 
   (void) vector;
 
-  if ((*SCCR1 & TIE) != 0 && (*SCSR & (TDRE | TC)) != 0) {
+  if ((*SCCR1 & TIE) != 0 && (*SCSR & TDRE) != 0) {
     /* Calls sci_write for the next character, or with none */
     rtems_termios_dequeue_characters(sci_tty, 1);
   }
@@ -260,9 +264,11 @@ static void sci_write(
     return;
   }
 
-  if ((*SCSR & (TDRE | TC)) != 0) {
-    *SCDR = (unsigned char) buf[0];
+  /* Waits only if printk has just sent a character */
+  while ((*SCSR & TDRE) == 0) {
+    /* Wait */
   }
+  *SCDR = (unsigned char) buf[0];
   *SCCR1 |= TIE;
 }
 
@@ -274,11 +280,20 @@ static void sci_last_close(
   rtems_libio_open_close_args_t *args
 )
 {
+  rtems_interrupt_lock_context lock_context;
+
   (void) tty;
-  (void) base;
   (void) args;
 
+  /*
+   * The read ends the write before the CPU takes interrupts again: a
+   * request withdrawn as the CPU acknowledges it is a spurious interrupt
+   * (CPU32RM 6.2.11, SIMRM 6.4.3), which is fatal here.
+   */
+  rtems_termios_device_lock_acquire(base, &lock_context);
   *SCCR1 &= ~SCI_INTERRUPTS;
+  (void) *SCCR1;
+  rtems_termios_device_lock_release(base, &lock_context);
 }
 
 static const rtems_termios_device_handler sci_handler = {
