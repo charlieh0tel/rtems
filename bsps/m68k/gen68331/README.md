@@ -2,7 +2,8 @@ gen68331
 ========
 ```
 CPU: MC68331 (CPU32, SIM, QSM, GPT)
-RAM: 512k on CS0 at 0x00000
+RAM: 512k at 0x00000, the upper byte (even addresses) on CS0, the
+     lower on CS1
 ROM: 512k on CSBOOT at 0x80000, vector table at offset 0
 ```
    A generic MC68331 board, started from the mrm332 BSP.  It needs no
