@@ -10,7 +10,7 @@ default:
   value: 32768
 description: |
   The clock synthesizer's reference frequency in Hz, the crystal on
-  EXTAL (MC68331UM 4.3).  The periodic interrupt timer counts it,
+  EXTAL, 25 to 50 kHz (MC68331UM 4.3, Table A-4).  The periodic interrupt timer counts it,
   divided by four.
 enabled-by: true
 format: '{}'

@@ -12,8 +12,9 @@ description: |
   The system clock frequency in Hz the start code programs the clock
   synthesizer for, with SYNCR X set: the reference frequency times
   8 (Y + 1) 4^W, Y from 0 to 63, W 0 or 1 (MC68331UM 4.3.2).  The
-  default, 16.78 MHz, is the MC68331's rated maximum (MC68331UM
-  Appendix A, Table A-4).
+  default, 16.78 MHz, is the rated maximum of the 16.78 MHz MC68331
+  (MC68331UM Appendix A, Table A-4); the 20.97 MHz one takes up to
+  20971520 (Table A-4a).
 enabled-by: true
 format: '{}'
 links: []

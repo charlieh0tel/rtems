@@ -56,6 +56,18 @@
 #define GEN68331_CSPAR0_RAM_16BIT ((0x3 << 2) + (0x3 << 4))
 
 /*
+ * The ratings: a reference of 25 to 50 kHz, a system clock of 131 kHz to
+ * 20.97 MHz, 640 times the 32.768 kHz reference, for the fastest part
+ * (MC68331UM Tables A-4, A-4a).
+ */
+#if GEN68331_REFERENCE_CLOCK_HZ < 25000 || GEN68331_REFERENCE_CLOCK_HZ > 50000
+#error "GEN68331_REFERENCE_CLOCK_HZ is not 25 to 50 kHz"
+#endif
+#if GEN68331_SYSTEM_CLOCK_HZ < 131000 || GEN68331_SYSTEM_CLOCK_HZ > 20971520
+#error "GEN68331_SYSTEM_CLOCK_HZ is not 131 kHz to 20.97 MHz"
+#endif
+
+/*
  * System clock (MC68331UM 4.3.2): fsys = fref * 4 (Y + 1) 2^(2W + X),
  * fref GEN68331_REFERENCE_CLOCK_HZ.  With X set, fsys is half the VCO
  * frequency, whose maximum is twice the maximum fsys (MC68331UM Table
