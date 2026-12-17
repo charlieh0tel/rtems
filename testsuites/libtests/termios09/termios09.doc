@@ -9,3 +9,5 @@ directives:
 concepts:
 
   - Ensure that carriage return characters are ignored if desired (IGNCR).
+  - Ensure that a read of an interrupt driven device waits for a line before
+    the first tcsetattr().

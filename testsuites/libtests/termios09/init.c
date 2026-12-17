@@ -183,6 +183,43 @@ static void init_term(test_context *ctx, size_t i)
   set_term(ctx, i);
 }
 
+static void clear_output(test_context *ctx, size_t i);
+
+static void input(test_context *ctx, size_t i, char c);
+
+static void input_newline(rtems_id timer, void *arg)
+{
+  input(arg, INTERRUPT, '\n');
+}
+
+/*
+ * A read of a device in its initial state, before any tcsetattr(), waits
+ * for a line.
+ */
+static void test_read_initial_attributes(test_context *ctx)
+{
+  rtems_status_code sc;
+  rtems_id timer;
+  ssize_t n;
+  char c;
+
+  sc = rtems_timer_create(rtems_build_name('L', 'I', 'N', 'E'), &timer);
+  rtems_test_assert(sc == RTEMS_SUCCESSFUL);
+
+  sc = rtems_timer_fire_after(timer, 2, input_newline, ctx);
+  rtems_test_assert(sc == RTEMS_SUCCESSFUL);
+
+  c = 'x';
+  n = read(ctx->fds[INTERRUPT], &c, sizeof(c));
+  rtems_test_assert(n == 1);
+  rtems_test_assert(c == '\n');
+
+  sc = rtems_timer_delete(timer);
+  rtems_test_assert(sc == RTEMS_SUCCESSFUL);
+
+  clear_output(ctx, INTERRUPT);
+}
+
 static void setup(test_context *ctx)
 {
   rtems_status_code sc;
@@ -201,6 +238,10 @@ static void setup(test_context *ctx)
 
     ctx->fds[i] = open(paths[i], O_RDWR);
     rtems_test_assert(ctx->fds[i] >= 0);
+
+    if (i == INTERRUPT) {
+      test_read_initial_attributes(ctx);
+    }
 
     init_term(ctx, i);
   }
@@ -1206,6 +1247,8 @@ static void switch_extension(Thread_Control *executing, Thread_Control *heir)
 #define CONFIGURE_MAXIMUM_TASKS 2
 
 #define CONFIGURE_MAXIMUM_SEMAPHORES 7
+
+#define CONFIGURE_MAXIMUM_TIMERS 1
 
 #define CONFIGURE_INITIAL_EXTENSIONS \
   { .thread_switch = switch_extension }, \
