@@ -54,7 +54,6 @@ links:
 source:
 - bsps/m68k/gen68331/btimer/btimer.c
 - bsps/m68k/gen68331/clock/ckinit.c
-- bsps/m68k/gen68331/console/console.c
 - bsps/m68k/gen68331/console/sci.c
 - bsps/m68k/gen68331/start/bspstart.c
 - bsps/m68k/gen68331/start/spinit.c
@@ -63,6 +62,7 @@ source:
 - bsps/m68k/shared/m68kidle.c
 - bsps/m68k/shared/memProbe.c
 - bsps/shared/dev/getentropy/getentropy-cpucounter.c
+- bsps/shared/dev/serial/console-termios.c
 - bsps/m68k/gen68331/start/bspreset.c
 - bsps/shared/start/bspstart-empty.c
 - bsps/shared/start/gettargethash-default.c

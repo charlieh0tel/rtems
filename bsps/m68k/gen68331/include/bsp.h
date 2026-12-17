@@ -123,6 +123,8 @@ void Spurious_Initialize(void);
 /* Sets up the SCI as the console's first open does, for printk. */
 void SciInitializeHardware(void);
 
+void SCI_output_char(char c);
+
 void _UART_flush(void);
 
 void outbyte(char);
