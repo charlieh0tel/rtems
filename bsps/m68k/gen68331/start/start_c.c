@@ -55,20 +55,11 @@ void start_c(void) {
 	/*    load values before enabled */
 	*PORTC = (unsigned char) 0x0;
 
-	/* Port E and F Data Register */
-	/*    see section 9 of the SIM Reference Manual */
-	*PORTE0 = (unsigned char) 0;
-	*PORTF0 = (unsigned char) 0;
-
-	/* Port E and F Data Direction Register */
-	/*    see section 9 of the SIM Reference Manual */
-	*DDRE = (unsigned char) 0xff;
-	*DDRF = (unsigned char) 0xfd;
-
-	/* Port E and F Pin Assignment Register. Set up Port E and F as I/O */
-	/*    see section 9 of the SIM Reference Manual */
-	*PEPAR = (unsigned char) 0;
-	*PFPAR = (unsigned char) 0;
+	/*
+	 * Ports E and F keep their reset values: each pin the bus control or
+	 * interrupt signal, or the input, that DATA[9:8] chose at reset
+	 * (MC68331UM 4.9).
+	 */
 
 	/* end of SIM initalization code */
 	/* end include in ram_init.S */
