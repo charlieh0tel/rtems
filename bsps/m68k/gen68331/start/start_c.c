@@ -27,18 +27,42 @@
 /* void dumby_start ()  __attribute__ ((noreturn)); */
 void start_c(void);
 
+/*
+ * The synthesizer's lock time after W or Y changes, at most 20 ms
+ * (MC68331UM Table A-4, note 5), in passes of the loop below.  A pass
+ * takes at least four clocks: an internal read and an opcode fetch, two
+ * clocks each.
+ */
+#define LOCK_TIME_PASSES (GEN68331_SYSTEM_CLOCK_HZ / 50 / 4)
+
+/*
+ * Programs the clock synthesizer (MC68331UM 4.3.2, D.3.3).  A change of W
+ * or Y unlocks it, and no manual says how soon SLOCK shows that, so wait
+ * the longest lock time before trusting SLOCK.  X is clear meanwhile,
+ * which halves the system clock, and goes on once locked; it is outside
+ * the loop and needs no lock.
+ */
+static void set_system_clock(void)
+{
+	uint16_t wy = SAM(MRM_W, 15, VCO) | SAM(MRM_Y, 8, COUNTER);
+
+	if ((*SYNCR & (VCO | COUNTER)) != wy) {
+		uint32_t pass;
+
+		*SYNCR = wy;
+		for (pass = 0; pass < LOCK_TIME_PASSES; ++pass) {
+			(void) *SYNCR;
+		}
+	}
+	while ((*SYNCR & SLOCK) == 0) {
+		/* Wait */
+	}
+	*SYNCR = wy | SAM(MRM_X, 14, PRESCALE);
+}
+
 void start_c(void) {
 
-	/* Synthesizer Control Register */
-	/*    see section(s) 4.8 */
-	/* end include in ram_init.S */
-	*SYNCR = (unsigned short int) (SAM(MRM_W, 15, VCO) | SAM(0x0, 14, PRESCALE)
-			| SAM(MRM_Y, 8, COUNTER));
-	while (!(*SYNCR & SLOCK))
-		; /* protect from clock overshoot */
-	/* include in ram_init.S */
-	*SYNCR = (unsigned short int) (SAM(MRM_W, 15, VCO) | SAM(MRM_X, 14,
-			PRESCALE) | SAM(MRM_Y, 8, COUNTER));
+	set_system_clock();
 
 	/* Periodic Interrupr Control Register */
 	/*    see section 3.8.2 of the SIM Reference Manual */
