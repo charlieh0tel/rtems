@@ -25,12 +25,18 @@ Table A-6, note 15); each wait state adds 59.6 ns:
 
    The system clock is GEN68331_SYSTEM_CLOCK_HZ (16.78 MHz, the
 MC68331's rating, by default) from a GEN68331_REFERENCE_CLOCK_HZ
-reference (32.768 kHz).  The SIM's periodic interrupt timer gives one
-interrupt a tick, each period the whole number of PIT clocks that ends
-the tick at the first PIT clock at or after its true end (81 or 82 of
-8192 Hz for 10 ms), so ticks are exact on average and never early; the
+reference (32.768 kHz).  The SIM's periodic interrupt timer counts
+ticks, each the whole number of PIT clocks that ends it at the first PIT
+clock at or after its true end (81 or 82 of 8192 Hz for 10 ms), so ticks
+are exact on average, never early and late by less than 122 us.  A tick
+of more than 255 PIT clocks, 31.1 ms, takes several interrupts.  The
 GPT's free-running TCNT is the timecounter, so time runs at its true
 rate, with resolution between ticks.
+
+   At the default clocks a tick may be 123 us to 888 ms long: no shorter
+than a PIT clock, and no longer than TCNT can time.  Any other length is
+a fatal error at start.  At 16.78 MHz ticks of 200 us and less take the
+whole CPU, and nothing else runs.
 
    On shutdown bsp_reset halts the CPU in the double bus fault
 condition, with the SIM's halt monitor left off, so the CPU stops

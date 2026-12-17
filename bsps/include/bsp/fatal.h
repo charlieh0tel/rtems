@@ -226,6 +226,10 @@ typedef enum {
 
   /* STM32H7 fatal codes */
   STM32H7_FATAL_MMU_CANNOT_REGISTER_SPI = BSP_FATAL_CODE_BLOCK(20),
+
+  /* gen68331 fatal codes */
+  GEN68331_FATAL_CLOCK_TICK_TOO_SHORT = BSP_FATAL_CODE_BLOCK(21),
+  GEN68331_FATAL_CLOCK_TICK_TOO_LONG,
 } bsp_fatal_code;
 
 RTEMS_NO_RETURN static inline void

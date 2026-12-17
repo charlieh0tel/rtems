@@ -36,6 +36,7 @@
  */
 
 #include <bsp.h>
+#include <bsp/fatal.h>
 #include <gen68331.h>
 #include <rtems/clockdrv.h>
 #include <rtems/timecounter.h>
@@ -44,11 +45,10 @@
 #define CLOCK_VECTOR MRM_PIV
 
 /*
- * The PIT counts the reference divided by four, or by 4 * 512 with PTP
- * set (MC68331UM 4.2.11, D.3.14).
+ * The PIT counts the reference divided by four, with its prescaler (PTP)
+ * off (MC68331UM 4.2.11, D.3.14).
  */
 #define PIT_CLOCK_DIVISOR 4
-#define PIT_PRESCALER 512
 #define PITM_MAX 255
 
 /* GPT registers (MC68331UM D.2) and TMSK2's CPR field (D.2.12). */
@@ -59,31 +59,44 @@
 #define GPT_CPR_LEAST_SHIFT 2
 #define GPT_TCNT_MASK 0xffff
 /*
- * TCNT wraps no sooner than this many ticks, so the timecounter never
- * misses a wrap.
+ * TCNT wraps no sooner than GPT_WRAP_MARGIN ticks if it can, and never
+ * sooner than a tick and 1 / GPT_LATENESS_PART of one, so a tick's
+ * interrupt that is late by less never misses a wrap.
  */
 #define GPT_WRAP_MARGIN 4
+#define GPT_LATENESS_PART 8
 
 volatile uint32_t Clock_driver_ticks;
 
 /*
- * The PIT's period, one interrupt a tick.  The reference rarely divides
- * a tick exactly (a 32.768 kHz one gives 8192 PIT clocks a second, so a
- * 10 ms tick is 81.92 of them), so each period is the whole number of
- * PIT clocks that ends its tick at the first PIT clock at or after the
- * tick's true end: 81 or 82 for 10 ms.  Ticks are then never early,
- * late by less than one PIT clock, and exact on average.  A period
- * written to PITR takes effect when the current one ends (MC68331UM
- * 4.2.11), so each interrupt writes the period after next.
+ * The reference rarely divides a tick exactly (a 32.768 kHz one gives
+ * 8192 PIT clocks a second, so a 10 ms tick is 81.92 of them), so each
+ * tick is the whole number of PIT clocks that ends it at the first PIT
+ * clock at or after its true end: 81 or 82 for 10 ms.  Ticks are then
+ * never early, late by less than one PIT clock, and exact on average.
  *
- * Clock_tick_length is the tick in PIT clocks times Clock_scale, so both
- * are whole numbers; Clock_lateness is the next interrupt's lateness,
- * likewise scaled.
+ * A tick longer than PITM_MAX clocks is several periods, as even as can
+ * be, the same number for every tick; the last one's interrupt counts
+ * the tick.  A period written to PITR takes effect when the current one
+ * ends (MC68331UM 4.2.11), so each interrupt writes the period after
+ * next.
+ *
+ * Clock_tick_length is the tick in PIT clocks times CLOCK_SCALE, so that
+ * it is a whole number; Clock_lateness is the lateness of the last tick
+ * laid out, likewise scaled.
  */
+#define CLOCK_SCALE ((uint64_t) PIT_CLOCK_DIVISOR * 1000000)
+
 static uint64_t Clock_tick_length;
-static uint64_t Clock_scale;
 static uint64_t Clock_lateness;
-static uint16_t Clock_ptp;
+static uint32_t Clock_periods_per_tick;
+
+/* Of the tick being laid out: what is not yet in a period */
+static uint32_t Clock_clocks_left;
+static uint32_t Clock_periods_left;
+
+/* Interrupts until the next tick */
+static uint32_t Clock_interrupts_left;
 
 static struct timecounter Clock_tc;
 
@@ -94,15 +107,32 @@ static uint32_t Clock_get_timecount(struct timecounter *tc)
   return *GPT_TCNT;
 }
 
-/* The next period's PITR value, and the lateness it leaves. */
+/* The next tick's length in PIT clocks; sets the lateness it leaves. */
+static uint32_t Clock_next_tick_clocks(void)
+{
+  uint32_t clocks = (uint32_t)
+    ((Clock_tick_length - Clock_lateness + CLOCK_SCALE - 1) / CLOCK_SCALE);
+
+  Clock_lateness += clocks * CLOCK_SCALE - Clock_tick_length;
+
+  return clocks;
+}
+
+/* The next period's PITR value */
 static uint16_t Clock_next_pitr(void)
 {
-  uint64_t pitm = (Clock_tick_length - Clock_lateness + Clock_scale - 1)
-    / Clock_scale;
+  uint32_t pitm;
 
-  Clock_lateness = Clock_lateness + pitm * Clock_scale - Clock_tick_length;
+  if (Clock_periods_left == 0) {
+    Clock_periods_left = Clock_periods_per_tick;
+    Clock_clocks_left = Clock_next_tick_clocks();
+  }
 
-  return Clock_ptp | SAM(pitm, 0, PITM);
+  pitm = (Clock_clocks_left + Clock_periods_left - 1) / Clock_periods_left;
+  Clock_clocks_left -= pitm;
+  --Clock_periods_left;
+
+  return SAM(pitm, 0, PITM);
 }
 
 static rtems_isr Clock_isr(rtems_vector_number vector)
@@ -110,39 +140,42 @@ static rtems_isr Clock_isr(rtems_vector_number vector)
   (void) vector;
 
   *PITR = Clock_next_pitr();
-  Clock_driver_ticks += 1;
-  rtems_timecounter_tick();
+
+  --Clock_interrupts_left;
+  if (Clock_interrupts_left == 0) {
+    Clock_interrupts_left = Clock_periods_per_tick;
+    Clock_driver_ticks += 1;
+    rtems_timecounter_tick();
+  }
 }
 
 /*
- * Sets up the periods for a tick of us_per_tick: the PIT's clock is the
- * reference divided by four, or with PTP set by 4 * 512 for ticks of
- * more than PITM_MAX of those (MC68331UM 4.2.11, D.3.14).  Returns the
- * longest period in microseconds.
+ * Sets up the periods for a tick of us_per_tick, at least one PIT clock
+ * long.  Returns the longest tick in microseconds.
  */
 static uint64_t Clock_set_tick(uint32_t us_per_tick)
 {
-  uint64_t divisor = PIT_CLOCK_DIVISOR;
   uint64_t longest;
 
-  Clock_ptp = 0;
   Clock_tick_length = (uint64_t) us_per_tick * GEN68331_REFERENCE_CLOCK_HZ;
-  Clock_scale = divisor * 1000000;
-  if ((Clock_tick_length + Clock_scale - 1) / Clock_scale > PITM_MAX) {
-    divisor *= PIT_PRESCALER;
-    Clock_ptp = PTP;
-    Clock_scale = divisor * 1000000;
+  if (Clock_tick_length < CLOCK_SCALE) {
+    bsp_fatal(GEN68331_FATAL_CLOCK_TICK_TOO_SHORT);
   }
-  if (Clock_tick_length < Clock_scale) {
-    Clock_tick_length = Clock_scale;
-  } else if (Clock_tick_length > PITM_MAX * Clock_scale) {
-    Clock_tick_length = PITM_MAX * Clock_scale;
-  }
+
+  longest = (Clock_tick_length + CLOCK_SCALE - 1) / CLOCK_SCALE;
   Clock_lateness = 0;
+  Clock_periods_per_tick = (uint32_t) ((longest + PITM_MAX - 1) / PITM_MAX);
+  Clock_periods_left = 0;
+  Clock_interrupts_left = Clock_periods_per_tick;
 
-  longest = (Clock_tick_length + Clock_scale - 1) / Clock_scale;
+  return longest * CLOCK_SCALE / GEN68331_REFERENCE_CLOCK_HZ;
+}
 
-  return longest * divisor * 1000000 / GEN68331_REFERENCE_CLOCK_HZ;
+/* TCNT's time from wrap to wrap in microseconds */
+static uint64_t Clock_gpt_wrap_us(uint32_t cpr)
+{
+  return ((uint64_t) (GPT_TCNT_MASK + 1) << (cpr + GPT_CPR_LEAST_SHIFT))
+    * 1000000 / GEN68331_SYSTEM_CLOCK_HZ;
 }
 
 /* The GPT's prescaler tap whose TCNT wraps no sooner than needed. */
@@ -151,12 +184,13 @@ static uint32_t Clock_gpt_prescaler(uint64_t tick_us)
   uint32_t cpr;
 
   for (cpr = 0; cpr < GPT_CPR_MAX; ++cpr) {
-    uint64_t wrap_us = ((uint64_t) (GPT_TCNT_MASK + 1) << (cpr + GPT_CPR_LEAST_SHIFT))
-      * 1000000 / GEN68331_SYSTEM_CLOCK_HZ;
-
-    if (wrap_us >= GPT_WRAP_MARGIN * tick_us) {
+    if (Clock_gpt_wrap_us(cpr) >= GPT_WRAP_MARGIN * tick_us) {
       break;
     }
+  }
+
+  if (Clock_gpt_wrap_us(cpr) < tick_us + tick_us / GPT_LATENESS_PART) {
+    bsp_fatal(GEN68331_FATAL_CLOCK_TICK_TOO_LONG);
   }
 
   return cpr;
