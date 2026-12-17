@@ -13,6 +13,16 @@ sets up the SCI as the console: 8N1 at GEN68331_CONSOLE_BAUD (9600 by
 default), interrupt-driven, or polled with GEN68331_CONSOLE_POLLED.  It
 uses the SIM (PIT, chip selects), the QSM's SCI and the GPT's TCNT.
 
+   The ROM and the RAM have GEN68331_ROM_WAIT_STATES (1) and
+GEN68331_RAM_WAIT_STATES (0) wait states.  At 16.78 MHz the memories
+must give data within these times of address and chip select (MC68331UM
+Table A-6, note 15); each wait state adds 59.6 ns:
+
+| Wait states | From address | From chip select |
+| --- | --- | --- |
+| 0 | 115.0 ns | 89.2 ns |
+| 1 | 174.6 ns | 148.8 ns |
+
    The system clock is GEN68331_SYSTEM_CLOCK_HZ (16.78 MHz, the
 MC68331's rating, by default) from a GEN68331_REFERENCE_CLOCK_HZ
 reference (32.768 kHz).  The SIM's periodic interrupt timer gives one

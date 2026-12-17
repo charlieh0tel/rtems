@@ -74,17 +74,17 @@ vector_table:
 	/*
 	 * Chip selects (MC68331UM 4.8, D.3.23-D.3.26).  CSBOOT first, so
 	 * the RAM at 0 never overlaps it: the ROM, read only, both bytes,
-	 * fast termination, supervisor and user space.  Then the RAM,
+	 * in supervisor and user space.  Then the RAM,
 	 * read/write, on a 16-bit port with a select for each byte: a byte
 	 * write drives the byte on both halves of the data bus, so the
 	 * other half's memory must not be selected (SIMRM 5.5.2, 5.7.2).
 	 */
 	movew	#GEN68331_CSBAR(GEN68331_ROM_BASE, GEN68331_ROM_BLKSZ), CSBARBT
-	movew	#(BothBytes+ReadOnly+SyncAS+FastTerm+UserSupSpace), CSORBT
+	movew	#(BothBytes+ReadOnly+SyncAS+GEN68331_CSOR_WAIT_STATES(GEN68331_ROM_WAIT_STATES)+UserSupSpace), CSORBT
 	movew	#GEN68331_CSBAR(GEN68331_RAM_BASE, GEN68331_RAM_BLKSZ), CSBAR0
-	movew	#(UpperByte+ReadWrite+SyncAS+FastTerm+UserSupSpace), CSOR0
+	movew	#(UpperByte+ReadWrite+SyncAS+GEN68331_CSOR_WAIT_STATES(GEN68331_RAM_WAIT_STATES)+UserSupSpace), CSOR0
 	movew	#GEN68331_CSBAR(GEN68331_RAM_BASE, GEN68331_RAM_BLKSZ), CSBAR1
-	movew	#(LowerByte+ReadWrite+SyncAS+FastTerm+UserSupSpace), CSOR1
+	movew	#(LowerByte+ReadWrite+SyncAS+GEN68331_CSOR_WAIT_STATES(GEN68331_RAM_WAIT_STATES)+UserSupSpace), CSOR1
 	oriw	#GEN68331_CSPAR0_RAM_16BIT, CSPAR0
 
 	/* The ROM vector table until start_c moves it to RAM */

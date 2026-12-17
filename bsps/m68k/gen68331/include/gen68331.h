@@ -39,6 +39,15 @@
 #define GEN68331_ROM_BLKSZ BS_512K
 #define GEN68331_RAM_BASE 0x0
 #define GEN68331_RAM_BLKSZ BS_512K
+/* CSORx: wait states in the DSACK field, bits 9:6, 0 to 13 (MC68331UM
+   D.3.26, Table D-12). */
+#if GEN68331_ROM_WAIT_STATES < 0 || GEN68331_ROM_WAIT_STATES > 13
+#error "GEN68331_ROM_WAIT_STATES is not 0 to 13"
+#endif
+#if GEN68331_RAM_WAIT_STATES < 0 || GEN68331_RAM_WAIT_STATES > 13
+#error "GEN68331_RAM_WAIT_STATES is not 0 to 13"
+#endif
+#define GEN68331_CSOR_WAIT_STATES(n) ((n) << 6)
 /* CSBARx: ADDR[23:11] in bits 15:3 (MC68331UM D.3.25); + for the
    assembler, whose comment character is |. */
 #define GEN68331_CSBAR(base, blksz) (((base) >> 8) + (blksz))

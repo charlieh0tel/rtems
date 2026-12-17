@@ -41,6 +41,20 @@ actions:
     state: expected-fail
     tests:
     - stringto01
+- set-test-state:
+    reason: |
+      An iteration of T_interrupt_test() must end within 1/8 of a tick
+      after the tick it waits for, or it takes a second tick.  These
+      tests have 1 ms ticks and release a semaphore in each, so with
+      iterations that long it is always free, and they never block.
+      With 2 ms ticks they pass.
+    state: expected-fail
+    tests:
+    - spintrcritical01
+    - spintrcritical02
+    - spintrcritical03
+    - spintrcritical04
+    - spintrcritical05
 build-type: option
 copyrights:
 - Copyright (C) 2020 embedded brains GmbH & Co. KG
