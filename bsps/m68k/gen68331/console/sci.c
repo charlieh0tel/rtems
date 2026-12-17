@@ -65,16 +65,35 @@ static uint16_t sci_divisor(uint32_t baud)
 }
 
 /*
- * Sets the baud rate and the frame.  Holds off the SCI's interrupt, which
- * changes SCCR1 too.
+ * Sets the baud rate and the frame, if they change.  A change during a
+ * transfer can disrupt it (MC68331UM D.4.4, D.4.5), so first let the
+ * transmitter finish, the transmit interrupt held off and other
+ * interrupts on.  A character being received may still be lost.
  */
 static void sci_set_line(uint16_t divisor, uint16_t frame)
 {
   rtems_interrupt_lock_context lock_context;
 
   rtems_termios_device_lock_acquire(&sci_context, &lock_context);
-  *SCCR0 = divisor;
-  *SCCR1 = (*SCCR1 & ~SCI_FRAME) | frame;
+
+  if (*SCCR0 != divisor || (*SCCR1 & SCI_FRAME) != frame) {
+    uint16_t transmit_interrupt = *SCCR1 & TIE;
+
+    *SCCR1 &= ~TIE;
+
+    while ((*SCSR & TC) == 0) {
+      rtems_termios_device_lock_release(&sci_context, &lock_context);
+      rtems_termios_device_lock_acquire(&sci_context, &lock_context);
+
+      /* Flow control may have sent a character. */
+      transmit_interrupt |= *SCCR1 & TIE;
+      *SCCR1 &= ~TIE;
+    }
+
+    *SCCR0 = divisor;
+    *SCCR1 = (*SCCR1 & ~SCI_FRAME) | frame | transmit_interrupt;
+  }
+
   rtems_termios_device_lock_release(&sci_context, &lock_context);
 }
 
