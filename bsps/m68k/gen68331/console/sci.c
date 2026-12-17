@@ -129,6 +129,27 @@ static bool sci_set_attributes(
   return true;
 }
 
+/*
+ * Returns the received character, or -1 if there is none.  One read of
+ * SCSR decides, and reading SCDR then clears the flags that read saw and
+ * no others (MC68331UM D.4.6).  So an overrun between the two reads
+ * leaves OR set with RDRF clear: clear it too, or it may stop reception,
+ * and drop what SCDR gives, read before.
+ */
+static int sci_receive(void)
+{
+  uint16_t status = *SCSR;
+  uint16_t data;
+
+  if ((status & (RDRF | OR)) == 0) {
+    return -1;
+  }
+
+  data = *SCDR;
+
+  return (status & RDRF) != 0 ? data & 0xff : -1;
+}
+
 #ifdef GEN68331_CONSOLE_POLLED
 
 static bool sci_first_open(
@@ -154,11 +175,7 @@ static int sci_poll_read(rtems_termios_device_context *base)
 {
   (void) base;
 
-  if ((*SCSR & RDRF) == 0) {
-    return -1;
-  }
-
-  return *SCDR & 0xff;
+  return sci_receive();
 }
 
 static void sci_write(
@@ -182,6 +199,8 @@ static rtems_termios_tty *sci_tty;
 
 static rtems_isr sci_interrupt(rtems_vector_number vector)
 {
+  int received;
+
   (void) vector;
 
   if ((*SCCR1 & TIE) != 0 && (*SCSR & (TDRE | TC)) != 0) {
@@ -189,8 +208,8 @@ static rtems_isr sci_interrupt(rtems_vector_number vector)
     rtems_termios_dequeue_characters(sci_tty, 1);
   }
 
-  while ((*SCSR & RDRF) != 0) {
-    char c = (char) *SCDR;
+  while ((received = sci_receive()) >= 0) {
+    char c = (char) received;
 
     rtems_termios_enqueue_raw_characters(sci_tty, &c, 1);
   }
