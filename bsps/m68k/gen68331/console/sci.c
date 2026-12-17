@@ -58,11 +58,14 @@
 static rtems_termios_device_context sci_context =
   RTEMS_TERMIOS_DEVICE_CONTEXT_INITIALIZER("SCI");
 
-/* SCCR0 for a baud rate, rounded (MC68331UM D.4.4) */
-static uint16_t sci_divisor(uint32_t baud)
-{
-  return ((GEN68331_SYSTEM_CLOCK_HZ + 16 * baud) / (32 * baud)) & SCBR;
-}
+#define SCI_CONSOLE_DIVISOR GEN68331_SCI_DIVISOR(GEN68331_CONSOLE_BAUD)
+
+/*
+ * The console's baud rate as termios's constant, B9600 for 9600.  If the
+ * compiler does not know it, neither does termios: GEN68331_CONSOLE_BAUD
+ * must be a rate that has one.
+ */
+#define SCI_CONSOLE_SPEED RTEMS_XCONCAT(B, GEN68331_CONSOLE_BAUD)
 
 /*
  * Sets the baud rate and the frame, if they change.  A change during a
@@ -101,7 +104,7 @@ static void sci_set_line(uint16_t divisor, uint16_t frame)
 void SciInitializeHardware(void)
 {
   *SCCR1 = 0;
-  sci_set_line(sci_divisor(GEN68331_CONSOLE_BAUD), SCI_FRAME_8N1);
+  sci_set_line(SCI_CONSOLE_DIVISOR, SCI_FRAME_8N1);
   *SCCR1 |= TE | RE;
 }
 
@@ -122,18 +125,27 @@ void SCI_output_char(char c)
 BSP_output_char_function_type BSP_output_char = SCI_output_char;
 BSP_polling_getchar_function_type BSP_poll_char = NULL;
 
+static void sci_set_initial_speed(struct termios *term)
+{
+  term->c_ispeed = SCI_CONSOLE_SPEED;
+  term->c_ospeed = SCI_CONSOLE_SPEED;
+}
+
 static bool sci_set_attributes(
   rtems_termios_device_context *base,
   const struct termios *term
 )
 {
-  uint32_t baud = rtems_termios_baud_to_number(term->c_ospeed);
+  uint32_t baud = GEN68331_CONSOLE_BAUD;
   uint16_t frame = 0;
 
   (void) base;
 
-  if (baud == 0) {
-    baud = GEN68331_CONSOLE_BAUD;
+  if (term->c_ospeed != B0) {
+    baud = rtems_termios_baud_to_number(term->c_ospeed);
+    if (baud == 0 || !GEN68331_SCI_BAUD_OK(baud)) {
+      return false;
+    }
   }
 
   if ((term->c_cflag & PARENB) != 0) {
@@ -147,7 +159,7 @@ static bool sci_set_attributes(
     frame |= M;
   }
 
-  sci_set_line(sci_divisor(baud), frame);
+  sci_set_line(GEN68331_SCI_DIVISOR(baud), frame);
 
   return true;
 }
@@ -182,13 +194,13 @@ static bool sci_first_open(
   rtems_libio_open_close_args_t *args
 )
 {
+  (void) tty;
   (void) base;
-  (void) term;
   (void) args;
 
   *SCCR1 &= ~SCI_INTERRUPTS;
-  rtems_termios_set_initial_baud(tty, GEN68331_CONSOLE_BAUD);
-  sci_set_line(sci_divisor(GEN68331_CONSOLE_BAUD), SCI_FRAME_8N1);
+  sci_set_initial_speed(term);
+  sci_set_line(SCI_CONSOLE_DIVISOR, SCI_FRAME_8N1);
   *SCCR1 |= TE | RE;
 
   return true;
@@ -246,14 +258,13 @@ static bool sci_first_open(
 )
 {
   (void) base;
-  (void) term;
   (void) args;
 
   sci_tty = tty;
 
   *SCCR1 &= ~SCI_INTERRUPTS;
-  rtems_termios_set_initial_baud(tty, GEN68331_CONSOLE_BAUD);
-  sci_set_line(sci_divisor(GEN68331_CONSOLE_BAUD), SCI_FRAME_8N1);
+  sci_set_initial_speed(term);
+  sci_set_line(SCI_CONSOLE_DIVISOR, SCI_FRAME_8N1);
 
   (void) set_vector(sci_interrupt, SCI_VECTOR, 1);
   *QSMCR = (*QSMCR & ~IARB) | SCI_IARB;

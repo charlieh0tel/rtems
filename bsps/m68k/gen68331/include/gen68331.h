@@ -90,11 +90,24 @@
 #define SYS_CLOCK ((double) GEN68331_SYSTEM_CLOCK_HZ)
 /*
  * The SCI's baud rate divisor, SCBR in SCCR0[12:0]: fsys / (32 baud),
- * 1 to 8191 (MC68331UM D.4.4).
+ * rounded, 1 to 8191 (MC68331UM 6.4.3.3, D.4.4).
  */
-#if GEN68331_SYSTEM_CLOCK_HZ / (32 * GEN68331_CONSOLE_BAUD) < 1 || \
-    GEN68331_SYSTEM_CLOCK_HZ / (32 * GEN68331_CONSOLE_BAUD) > 8191
-#error "GEN68331_CONSOLE_BAUD is out of the SCI's range at this clock"
+#define GEN68331_SCI_DIVISOR(baud) \
+  ((GEN68331_SYSTEM_CLOCK_HZ + 16 * (baud)) / (32 * (baud)))
+/*
+ * Whether the SCI can give a baud rate: the divisor is in range, and the
+ * rate it gives is within 3 % of the one asked for.  The manuals state no
+ * tolerance; two ends that differ by 5 % are half a bit apart at the end
+ * of a 10-bit frame.
+ */
+#define GEN68331_SCI_BAUD_OK(baud) \
+  (GEN68331_SCI_DIVISOR(baud) >= 1 && GEN68331_SCI_DIVISOR(baud) <= 8191 && \
+   100 * GEN68331_SYSTEM_CLOCK_HZ >= \
+     97 * 32 * GEN68331_SCI_DIVISOR(baud) * (baud) && \
+   100 * GEN68331_SYSTEM_CLOCK_HZ <= \
+     103 * 32 * GEN68331_SCI_DIVISOR(baud) * (baud))
+#if !GEN68331_SCI_BAUD_OK(GEN68331_CONSOLE_BAUD)
+#error "the SCI cannot give GEN68331_CONSOLE_BAUD at this system clock"
 #endif
 
 #endif /* LIBBSP_M68K_GEN68331_GEN68331_H */

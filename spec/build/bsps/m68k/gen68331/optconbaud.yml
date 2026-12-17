@@ -10,7 +10,8 @@ default:
   value: 9600
 description: |
   The console's baud rate on the SCI, 8N1, from the first printk on and
-  termios's initial speed.
+  termios's initial speed.  The SCI must give it within 3 % at the system
+  clock, and termios must have a constant for it (B9600).
 enabled-by: true
 format: '{}'
 links: []

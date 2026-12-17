@@ -38,6 +38,13 @@ than a PIT clock, and no longer than TCNT can time.  Any other length is
 a fatal error at start.  At 16.78 MHz ticks of 200 us and less take the
 whole CPU, and nothing else runs.
 
+   The SCI's baud rates are the system clock over 32 times a whole
+number, 1 to 8191.  One more than 3 % from the rate asked for is refused:
+for GEN68331_CONSOLE_BAUD when the BSP is built, else by tcsetattr().
+At 16.78 MHz that leaves termios's rates from 75 to 76800 baud, within
+2.5 %.  A system clock of 14.68 MHz (GEN68331_SYSTEM_CLOCK_HZ 14680064)
+gives those from 75 to 460800 baud, within 0.44 %.
+
    On shutdown bsp_reset halts the CPU in the double bus fault
 condition, with the SIM's halt monitor left off, so the CPU stops
 until the next reset (an emulator's run ends there) rather than

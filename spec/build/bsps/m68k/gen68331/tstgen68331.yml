@@ -55,6 +55,13 @@ actions:
     - spintrcritical03
     - spintrcritical04
     - spintrcritical05
+- set-test-state:
+    reason: |
+      The test needs 115200 baud, which the SCI cannot give within 3 % at
+      the default 16.78 MHz, so tcsetattr() refuses it.
+    state: expected-fail
+    tests:
+    - spconsole01
 build-type: option
 copyrights:
 - Copyright (C) 2020 embedded brains GmbH & Co. KG
