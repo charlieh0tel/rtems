@@ -50,10 +50,17 @@
 #define SCI_INTERRUPT_LEVEL 6
 #define SCI_IARB 1
 
-/* SCCR1's fields (MC68331UM D.4.5): the frame, and the interrupt enables */
+/*
+ * SCCR1's fields (MC68331UM D.4.5): the interrupt enables and the frame.
+ * Parity takes the last data bit (MC68331UM 6.4.3.4, Table 6-6): 8 bits
+ * and parity need M's 9-bit characters, and 7 bits and parity 8-bit ones.
+ */
 #define SCI_FRAME (PT | PE | M)
 #define SCI_FRAME_8N1 0
 #define SCI_INTERRUPTS (TIE | TCIE | RIE | ILIE)
+
+/* A received character's data bits; with 7 and parity, bit 7 is parity. */
+static uint8_t sci_data_mask = 0xff;
 
 static rtems_termios_device_context sci_context =
   RTEMS_TERMIOS_DEVICE_CONTEXT_INITIALIZER("SCI");
@@ -137,7 +144,8 @@ static bool sci_set_attributes(
 )
 {
   uint32_t baud = GEN68331_CONSOLE_BAUD;
-  uint16_t frame = 0;
+  uint16_t frame = SCI_FRAME_8N1;
+  uint8_t data_mask = 0xff;
 
   (void) base;
 
@@ -155,11 +163,28 @@ static bool sci_set_attributes(
     }
   }
 
-  if ((term->c_cflag & CSIZE) != CS8) {
-    frame |= M;
+  switch (term->c_cflag & CSIZE) {
+    case CS8:
+      if ((frame & PE) != 0) {
+        frame |= M;
+      }
+      break;
+    case CS7:
+      /*
+       * Without parity the SCI's frame is a bit too long: it would take
+       * the next character's start bit for the stop bit.
+       */
+      if ((frame & PE) == 0) {
+        return false;
+      }
+      data_mask = 0x7f;
+      break;
+    default:
+      return false;
   }
 
   sci_set_line(GEN68331_SCI_DIVISOR(baud), frame);
+  sci_data_mask = data_mask;
 
   return true;
 }
@@ -182,7 +207,7 @@ static int sci_receive(void)
 
   data = *SCDR;
 
-  return (status & RDRF) != 0 ? data & 0xff : -1;
+  return (status & RDRF) != 0 ? data & sci_data_mask : -1;
 }
 
 #ifdef GEN68331_CONSOLE_POLLED
@@ -201,6 +226,7 @@ static bool sci_first_open(
   *SCCR1 &= ~SCI_INTERRUPTS;
   sci_set_initial_speed(term);
   sci_set_line(SCI_CONSOLE_DIVISOR, SCI_FRAME_8N1);
+  sci_data_mask = 0xff;
   *SCCR1 |= TE | RE;
 
   return true;
@@ -265,6 +291,7 @@ static bool sci_first_open(
   *SCCR1 &= ~SCI_INTERRUPTS;
   sci_set_initial_speed(term);
   sci_set_line(SCI_CONSOLE_DIVISOR, SCI_FRAME_8N1);
+  sci_data_mask = 0xff;
 
   (void) set_vector(sci_interrupt, SCI_VECTOR, 1);
   *QSMCR = (*QSMCR & ~IARB) | SCI_IARB;

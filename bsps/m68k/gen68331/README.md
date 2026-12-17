@@ -45,6 +45,9 @@ At 16.78 MHz that leaves termios's rates from 75 to 76800 baud, within
 2.5 %.  A system clock of 14.68 MHz (GEN68331_SYSTEM_CLOCK_HZ 14680064)
 gives those from 75 to 460800 baud, within 0.44 %.
 
+   Characters are 8 bits, or 7 or 8 bits and parity, with one stop bit.
+tcsetattr() refuses other sizes; it ignores CSTOPB.
+
    On shutdown bsp_reset halts the CPU in the double bus fault
 condition, with the SIM's halt monitor left off, so the CPU stops
 until the next reset (an emulator's run ends there) rather than
