@@ -110,6 +110,12 @@ static void sci_set_line(uint16_t divisor, uint16_t frame)
 /* Sets up the SCI for printk before the console is opened. */
 void SciInitializeHardware(void)
 {
+  /*
+   * The manual has STOP, the module's clock off, set in reset and also
+   * clear after it (MC68331UM D.4.1), so clear it.
+   */
+  *QSMCR = SUPV | SCI_IARB;
+
   *SCCR1 = 0;
   sci_set_line(SCI_CONSOLE_DIVISOR, SCI_FRAME_8N1);
   *SCCR1 |= TE | RE;
@@ -294,7 +300,6 @@ static bool sci_first_open(
   sci_data_mask = 0xff;
 
   (void) set_vector(sci_interrupt, SCI_VECTOR, 1);
-  *QSMCR = (*QSMCR & ~IARB) | SCI_IARB;
   *QIVR = SCI_VECTOR;
   *QILR = (*QILR & ~ILSCI) | SCI_INTERRUPT_LEVEL;
 
